@@ -1,0 +1,14 @@
+com\attendance\model\AttendanceRecord.class
+com\attendance\config\SecurityConfig.class
+com\attendance\StudentAttendanceWebApplication.class
+com\attendance\controller\StudentController.class
+com\attendance\service\StudentService.class
+com\attendance\model\AttendanceRecord$AttendanceStatus.class
+com\attendance\controller\ReportController.class
+com\attendance\model\Student.class
+com\attendance\controller\AttendanceController.class
+com\attendance\controller\AuthController.class
+com\attendance\service\AttendanceService.class
+com\attendance\repository\AttendanceRecordRepository.class
+com\attendance\repository\StudentRepository.class
+com\attendance\controller\WebController.class

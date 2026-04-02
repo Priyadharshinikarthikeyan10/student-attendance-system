@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark Attendance - Attendance System</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-graduation-cap me-2"></i>
+                Attendance System
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/"><i class="fas fa-home me-1"></i>Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/students"><i class="fas fa-users me-1"></i>Students</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/attendance"><i class="fas fa-check-circle me-1"></i>Mark Attendance</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/reports"><i class="fas fa-chart-bar me-1"></i>Reports</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mt-4">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
+                <li class="breadcrumb-item active">Mark Attendance</li>
+            </ol>
+        </nav>
+
+        <!-- Success/Error Messages -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            <span th:text="${successMessage}">Success message</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            <span th:text="${errorMessage}">Error message</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${warningMessage}" class="alert alert-warning alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <span th:text="${warningMessage}">Warning message</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Page Header -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <h1 class="h3 mb-0">Mark Attendance</h1>
+                <p class="text-muted">Record daily attendance for students</p>
+            </div>
+            <div class="col-md-6 text-end">
+                <div class="d-flex justify-content-end align-items-center">
+                    <span class="badge bg-info me-2" th:text="${#temporals.format(currentDate, 'EEEE, MMMM d, yyyy')}">Today's Date</span>
+                    <button class="btn btn-success" onclick="markAllPresent()">
+                        <i class="fas fa-check-double me-2"></i>Mark All Present
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Class Filter -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <form method="get" action="/attendance">
+                            <div class="row g-3 align-items-center">
+                                <div class="col-auto">
+                                    <label for="selectedClass" class="form-label">Select Class:</label>
+                                </div>
+                                <div class="col-auto">
+                                    <select class="form-select" id="selectedClass" name="selectedClass" onchange="this.form.submit()">
+                                        <option value="">All Classes</option>
+                                        <option value="Grade 10A" th:selected="${selectedClass == 'Grade 10A'}">Grade 10A</option>
+                                        <option value="Grade 10B" th:selected="${selectedClass == 'Grade 10B'}">Grade 10B</option>
+                                        <option value="Grade 11A" th:selected="${selectedClass == 'Grade 11A'}">Grade 11A</option>
+                                        <option value="Grade 11B" th:selected="${selectedClass == 'Grade 11B'}">Grade 11B</option>
+                                        <option value="Grade 12A" th:selected="${selectedClass == 'Grade 12A'}">Grade 12A</option>
+                                        <option value="Grade 12B" th:selected="${selectedClass == 'Grade 12B'}">Grade 12B</option>
+                                    </select>
+                                </div>
+                                <div class="col-auto">
+                                    <input type="date" class="form-control" name="selectedDate" th:value="${selectedDate}">
+                                </div>
+                                <div class="col-auto">
+                                    <button type="submit" class="btn btn-outline-primary">
+                                        <i class="fas fa-filter me-1"></i>Filter
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Form -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-clipboard-check me-2"></i>Student Attendance
+                            <span class="badge bg-secondary ms-2" th:text="${students.size()} + ' Students'">0 Students</span>
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <form id="attendanceForm" th:action="@{/attendance/save}" method="post">
+                            <input type="hidden" name="attendanceDate" th:value="${currentDate}">
+                            <input type="hidden" name="selectedClass" th:value="${selectedClass}">
+                            
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-primary">
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Roll Number</th>
+                                            <th>Student Name</th>
+                                            <th>Class</th>
+                                            <th class="text-center">Status</th>
+                                            <th class="text-center">Remarks</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="student, iterStat : ${students}" th:if="${students != null && !students.isEmpty()}">
+                                            <td th:text="${iterStat.count}">1</td>
+                                            <td>
+                                                <strong th:text="${student.rollNumber}">ROLL001</strong>
+                                                <input type="hidden" th:name="|studentId_${iterStat.index}|" th:value="${student.id}">
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                        <span th:text="${student.name.substring(0,1).toUpperCase()}">S</span>
+                                                    </div>
+                                                    <span th:text="${student.name}">Student Name</span>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-light text-dark" th:text="${student.className}">Class</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <div class="btn-group" role="group">
+                                                    <input type="radio" class="btn-check" th:name="|status_${iterStat.index}|" 
+                                                           th:id="|present_${student.id}|" value="PRESENT" autocomplete="off">
+                                                    <label class="btn btn-outline-success btn-sm" th:for="|present_${student.id}|">
+                                                        <i class="fas fa-check me-1"></i>Present
+                                                    </label>
+
+                                                    <input type="radio" class="btn-check" th:name="|status_${iterStat.index}|" 
+                                                           th:id="|absent_${student.id}|" value="ABSENT" autocomplete="off">
+                                                    <label class="btn btn-outline-danger btn-sm" th:for="|absent_${student.id}|">
+                                                        <i class="fas fa-times me-1"></i>Absent
+                                                    </label>
+
+                                                    <input type="radio" class="btn-check" th:name="|status_${iterStat.index}|" 
+                                                           th:id="|late_${student.id}|" value="LATE" autocomplete="off">
+                                                    <label class="btn btn-outline-warning btn-sm" th:for="|late_${student.id}|">
+                                                        <i class="fas fa-clock me-1"></i>Late
+                                                    </label>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <input type="text" class="form-control form-control-sm" 
+                                                       th:name="|remarks_${iterStat.index}|" 
+                                                       placeholder="Optional remarks">
+                                            </td>
+                                        </tr>
+                                        <tr th:if="${students == null || students.isEmpty()}">
+                                            <td colspan="6" class="text-center text-muted py-4">
+                                                <i class="fas fa-users fa-2x mb-3"></i>
+                                                <p>No students found for the selected criteria.</p>
+                                                <a href="/students/add" class="btn btn-primary">
+                                                    <i class="fas fa-plus me-2"></i>Add Students
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="row mt-4" th:if="${students != null && !students.isEmpty()}">
+                                <div class="col-12">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <button type="button" class="btn btn-outline-success me-2" onclick="markAllPresent()">
+                                                <i class="fas fa-check-double me-2"></i>Mark All Present
+                                            </button>
+                                            <button type="button" class="btn btn-outline-secondary" onclick="clearAll()">
+                                                <i class="fas fa-eraser me-2"></i>Clear All
+                                            </button>
+                                        </div>
+                                        <div>
+                                            <button type="submit" class="btn btn-primary btn-lg">
+                                                <i class="fas fa-save me-2"></i>Save Attendance
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Statistics -->
+        <div class="row mt-4" th:if="${students != null && !students.isEmpty()}">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="m-0 font-weight-bold text-info">
+                            <i class="fas fa-chart-pie me-2"></i>Today's Summary
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-3">
+                                <div class="stat-card">
+                                    <h4 class="text-primary" id="totalStudents" th:text="${students.size()}">0</h4>
+                                    <p class="text-muted mb-0">Total Students</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-card">
+                                    <h4 class="text-success" id="presentCount">0</h4>
+                                    <p class="text-muted mb-0">Present</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-card">
+                                    <h4 class="text-danger" id="absentCount">0</h4>
+                                    <p class="text-muted mb-0">Absent</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-card">
+                                    <h4 class="text-warning" id="lateCount">0</h4>
+                                    <p class="text-muted mb-0">Late</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-light text-center text-muted py-4 mt-5">
+        <div class="container">
+            <p>&copy; 2025 Student Attendance Management System. Built with Spring Boot & Bootstrap.</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="/js/main.js"></script>
+    
+    <script>
+        function markAllPresent() {
+            const presentRadios = document.querySelectorAll('input[type="radio"][value="PRESENT"]');
+            presentRadios.forEach(radio => {
+                radio.checked = true;
+            });
+            updateSummary();
+        }
+
+        function clearAll() {
+            const allRadios = document.querySelectorAll('input[type="radio"]');
+            allRadios.forEach(radio => {
+                radio.checked = false;
+            });
+            const allRemarks = document.querySelectorAll('input[type="text"][placeholder="Optional remarks"]');
+            allRemarks.forEach(input => {
+                input.value = '';
+            });
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const presentCount = document.querySelectorAll('input[type="radio"][value="PRESENT"]:checked').length;
+            const absentCount = document.querySelectorAll('input[type="radio"][value="ABSENT"]:checked').length;
+            const lateCount = document.querySelectorAll('input[type="radio"][value="LATE"]:checked').length;
+
+            document.getElementById('presentCount').textContent = presentCount;
+            document.getElementById('absentCount').textContent = absentCount;
+            document.getElementById('lateCount').textContent = lateCount;
+        }
+
+        // Update summary when radio buttons change
+        document.addEventListener('change', function(e) {
+            if (e.target.type === 'radio') {
+                updateSummary();
+            }
+        });
+
+        // Initialize summary on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateSummary();
+        });
+    </script>
+</body>
+</html>
